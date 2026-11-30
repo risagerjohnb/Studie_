@@ -1,0 +1,95 @@
+@page "/assignments"
+@attribute [Authorize]
+@inject ISnackbar Snackbar
+
+<PageTitle>Assignments - Studie #</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-8">
+    <MudStack Spacing="1" Class="mb-6">
+        <MudText Typo="Typo.h4">Submit an assignment</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary">
+            Choose the course and educator who should receive your work.
+        </MudText>
+    </MudStack>
+
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+        This is a prototype form. Assignments are not saved or sent yet.
+    </MudAlert>
+
+    <MudCard Outlined="true" Elevation="0" Style="border-radius: 16px;">
+        <MudCardContent Class="pa-5">
+            <MudStack Spacing="4">
+                <MudTextField Label="Assignment title"
+                              @bind-Value="_title"
+                              Variant="Variant.Outlined"
+                              Required="true"
+                              RequiredError="Enter an assignment title." />
+
+                <MudSelect T="string"
+                           Label="Course"
+                           @bind-Value="_course"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           RequiredError="Choose a course.">
+                    @foreach (var course in _courses)
+                    {
+                        <MudSelectItem Value="@course">@course</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudSelect T="string"
+                           Label="Educator"
+                           @bind-Value="_educator"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           RequiredError="Choose an educator.">
+                    @foreach (var educator in _educators)
+                    {
+                        <MudSelectItem Value="@educator">@educator</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudTextField Label="Description"
+                              @bind-Value="_description"
+                              Variant="Variant.Outlined"
+                              Lines="4"
+                              Placeholder="Add instructions or a note for your educator" />
+
+                <MudDatePicker Label="Due date (optional)"
+                               @bind-Date="_dueDate"
+                               Variant="Variant.Outlined" />
+
+                <MudStack Row="true" Justify="Justify.FlexEnd">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Send"
+                               OnClick="PreviewSubmission">
+                        Send assignment
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    private string? _title;
+    private string? _course;
+    private string? _educator;
+    private string? _description;
+    private DateTime? _dueDate;
+
+    private readonly string[] _courses = ["projekt 3"];
+    private readonly string[] _educators = ["klt"];
+
+    private void PreviewSubmission()
+    {
+        if (string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_course) || string.IsNullOrWhiteSpace(_educator))
+        {
+            Snackbar.Add("Enter a title and choose a course and educator first.", Severity.Warning);
+            return;
+        }
+
+        Snackbar.Add("The assignment form is ready, but sending and saving are not connected yet.", Severity.Info);
+    }
+}
