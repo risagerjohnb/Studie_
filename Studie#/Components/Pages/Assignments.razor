@@ -6,85 +6,127 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-8">
     <MudStack Spacing="1" Class="mb-6">
-        <MudText Typo="Typo.h4">Submit an assignment</MudText>
+        <MudText Typo="Typo.h4">Assignments</MudText>
         <MudText Typo="Typo.body1" Color="Color.Secondary">
-            Choose the course and educator who should receive your work.
+            View upcoming deadlines.
         </MudText>
     </MudStack>
-    <MudCard Outlined="true" Elevation="0" Style="border-radius: 16px;">
-        <MudCardContent Class="pa-5">
-            <MudStack Spacing="4">
-                <MudTextField Label="Assignment title"
-                              @bind-Value="_title"
-                              Variant="Variant.Outlined"
-                              Required="true"
-                              RequiredError="Enter an assignment title." />
 
-                <MudSelect T="string"
-                           Label="Course"
-                           @bind-Value="_course"
-                           Variant="Variant.Outlined"
-                           Required="true"
-                           RequiredError="Choose a course.">
-                    @foreach (var course in _courses)
-                    {
-                        <MudSelectItem Value="@course">@course</MudSelectItem>
-                    }
-                </MudSelect>
+    <MudText Typo="Typo.h5" Class="mb-3">Current assignments</MudText>
+    <MudStack Spacing="3" Class="mb-6">
+        @foreach (var assignment in _currentAssignments)
+        {
+            <MudPaper Outlined="true" Class="pa-4" Style="border-radius: 12px;">
+                <MudButton FullWidth="true" Variant="Variant.Text" Color="Color.Default"
+                           OnClick="@(() => assignment.IsExpanded = !assignment.IsExpanded)">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Spacing="2" Style="width: 100%; text-align: left;">
+                        <div>
+                            <MudText Typo="Typo.subtitle1"><strong>@assignment.Title</strong></MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@assignment.Course</MudText>
+                        </div>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            @if (assignment.IsSubmitted)
+                            {
+                                <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CheckCircle">
+                                    Submitted
+                                </MudChip>
+                            }
+                            <MudChip T="string" Color="Color.Dark" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Event">
+                                Due @assignment.DueDate.ToString("d MMM yyyy")
+                            </MudChip>
+                            <MudIcon Icon="@(assignment.IsExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />
+                        </MudStack>
+                    </MudStack>
+                </MudButton>
 
-                <MudSelect T="string"
-                           Label="Educator"
-                           @bind-Value="_educator"
-                           Variant="Variant.Outlined"
-                           Required="true"
-                           RequiredError="Choose an educator.">
-                    @foreach (var educator in _educators)
-                    {
-                        <MudSelectItem Value="@educator">@educator</MudSelectItem>
-                    }
-                </MudSelect>
+                <MudCollapse Expanded="assignment.IsExpanded">
+                    <MudStack Spacing="3" Class="pt-4">
+                        <MudTextField Label="Description"
+                                      @bind-Value="assignment.Description"
+                                      Variant="Variant.Outlined"
+                                      Lines="3"
+                                      Placeholder="Describe your work or add a note for your educator" />
 
-                <MudTextField Label="Description"
-                              @bind-Value="_description"
-                              Variant="Variant.Outlined"
-                              Lines="4"
-                              Placeholder="Add instructions or a note for your educator" />
+                        <div>
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">Attach files</MudText>
+                            <InputFile OnChange="@(args => OnFilesSelected(assignment, args))" multiple />
+                            @if (assignment.SelectedFiles.Count > 0)
+                            {
+                                <MudList T="string" Dense="true" Class="mt-2">
+                                    @foreach (var file in assignment.SelectedFiles)
+                                    {
+                                        <MudListItem T="string" Icon="@Icons.Material.Filled.AttachFile">
+                                            @file.Name (@FormatFileSize(file.Size))
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Color="Color.Error"
+                                                           Size="Size.Small"
+                                                           aria-label="Remove attached file"
+                                                           OnClick="@(() => RemoveFile(assignment, file))" />
+                                        </MudListItem>
+                                    }
+                                </MudList>
+                            }
+                        </div>
 
-                <MudDatePicker Label="Due date (optional)"
-                               @bind-Date="_dueDate"
-                               Variant="Variant.Outlined" />
-
-                <MudStack Row="true" Justify="Justify.FlexEnd">
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Send"
-                               OnClick="PreviewSubmission">
-                        Send assignment
-                    </MudButton>
-                </MudStack>
-            </MudStack>
-        </MudCardContent>
-    </MudCard>
+                        <MudStack Row="true" Justify="Justify.FlexEnd">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Send"
+                                       OnClick="@(() => PreviewSubmission(assignment))">
+                                Send assignment
+                            </MudButton>
+                        </MudStack>
+                    </MudStack>
+                </MudCollapse>
+            </MudPaper>
+        }
+    </MudStack>
 </MudContainer>
 
 @code {
-    private string? _title;
-    private string? _course;
-    private string? _educator;
-    private string? _description;
-    private DateTime? _dueDate;
+    private readonly AssignmentSummary[] _currentAssignments =
+    [
+        new("Projekt 3 - Milestone 1", "projekt 3", DateTime.Today.AddDays(3)),
+        new("Projekt 3 - Final submission", "projekt 3", DateTime.Today.AddDays(14))
+    ];
 
-    private readonly string[] _courses = ["projekt 3"];
-    private readonly string[] _educators = ["klt"];
-
-    private void PreviewSubmission()
+    private sealed class AssignmentSummary(string title, string course, DateTime dueDate)
     {
-        if (string.IsNullOrWhiteSpace(_title) || string.IsNullOrWhiteSpace(_course) || string.IsNullOrWhiteSpace(_educator))
+        public string Title { get; } = title;
+        public string Course { get; } = course;
+        public DateTime DueDate { get; } = dueDate;
+        public bool IsExpanded { get; set; }
+        public bool IsSubmitted { get; set; }
+        public string? Description { get; set; }
+        public List<IBrowserFile> SelectedFiles { get; } = [];
+    }
+
+    private static void OnFilesSelected(AssignmentSummary assignment, InputFileChangeEventArgs args)
+    {
+        assignment.SelectedFiles.AddRange(args.GetMultipleFiles());
+    }
+
+    private static void RemoveFile(AssignmentSummary assignment, IBrowserFile file)
+    {
+        assignment.SelectedFiles.Remove(file);
+    }
+
+    private static string FormatFileSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+        _ => $"{bytes / (1024.0 * 1024):0.#} MB"
+    };
+
+    private void PreviewSubmission(AssignmentSummary assignment)
+    {
+        if (assignment.SelectedFiles.Count == 0)
         {
-            Snackbar.Add("Enter a title and choose a course and educator first.", Severity.Warning);
+            Snackbar.Add("Attach at least one file before submitting.", Severity.Warning);
             return;
         }
 
-        Snackbar.Add("The assignment form is ready, but sending and saving are not connected yet.", Severity.Info);
+        assignment.IsSubmitted = true;
+        Snackbar.Add("Assignment submitted", Severity.Success);
     }
 }

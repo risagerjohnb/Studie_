@@ -24,23 +24,23 @@
                        Color="Color.Primary"
                        OnClick="@(() => ChangeWeek(1))"
                        aria-label="Next week" />
-        <MudSpacer />
         <MudDatePicker Label="Go to date"
                        Date="_selectedDate"
                        DateChanged="OnDateChanged"
                        Variant="Variant.Outlined"
                        Margin="Margin.Dense"
-                       Editable="true" />
+                       Editable="true"
+                       />
     </MudStack>
 
-    <MudGrid Spacing="3">
+    <MudGrid Spacing="2">
         @foreach (var day in _weekDays)
         {
             <MudItem xs="12" sm="6" md="3" lg="2">
                 <MudCard Outlined="true"
                          Elevation="0"
-                         Style="border: 2px solid var(--mud-palette-text-primary); border-radius:8px; height: 420px; display: flex; flex-direction: column;">
-                    <MudCardHeader Class="pb-2" Style="flex: 0 0 auto;">
+                         Style="border: 1px solid var(--mud-palette-text-primary); border-radius:8px; height: 420px; display: flex; flex-direction: column;">
+                    <MudCardHeader Style="flex: 0 0 auto;">
                         <CardHeaderContent>
                             <MudText Typo="Typo.h5">@day.Date.ToString("dddd")</MudText>
                             <MudText Typo="Typo.body2" Color="Color.Secondary">
@@ -49,7 +49,7 @@
                         </CardHeaderContent>
                     </MudCardHeader>
 
-                    <MudCardContent Class="pt-1" Style="flex: 1 1 auto; min-height: 0; overflow-y: auto;">
+                    <MudCardContent Class="pt-1" Style="overflow-y: auto;">
                         @if (day.Classes.Count == 0)
                         {
                             <MudText Typo="Typo.body1" Color="Color.Secondary">No classes</MudText>
@@ -62,7 +62,7 @@
                                     var session = day.Classes[sessionIndex];
                                     var isPresent = ((int)day.Date.DayOfWeek + sessionIndex) % 2 == 0;
                                     <MudPaper Elevation="0"
-                                              Class="pa-3"
+                                              Class="pb-1"
                                               Style="background: var(--mud-palette-background-grey); border-radius: 10px; cursor: pointer;"
                                               role="button"
                                               tabindex="0"

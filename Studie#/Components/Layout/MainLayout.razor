@@ -9,27 +9,37 @@
 <MudLayout>
     <MudAppBar Elevation="1">
         <MudText Typo="Typo.h5" Class="ml-3 mr-4">Studie #</MudText>
-        <MudButton Href="schedule"
-                   Variant="Variant.Text"
-                   Color="Color.Inherit"
-                   StartIcon="@Icons.Material.Filled.Schedule"
-                   Class="appbar-link">
-            Schedule
-        </MudButton>
-        <MudButton Href="assignments"
-                   Variant="Variant.Text"
-                   Color="Color.Inherit"
-                   StartIcon="@Icons.Material.Filled.Assignment"
-                   Class="appbar-link">
-            Assignments
-        </MudButton>
-        <MudButton Href="educators"
-                   Variant="Variant.Text"
-                   Color="Color.Inherit"
-                   StartIcon="@Icons.Material.Filled.Person"
-                   Class="appbar-link">
-            Educators
-        </MudButton>
+        <AuthorizeView>
+            <Authorized>
+                <MudButton Href="schedule"
+                           Variant="Variant.Text"
+                           Color="Color.Inherit"
+                           StartIcon="@Icons.Material.Filled.Schedule"
+                           Class="appbar-link ml-4">
+                    Schedule
+                </MudButton>
+                <MudBadge Content="@AssignmentCount"
+                          Color="Color.Error"
+                          Overlap="true"
+                          Bordered="true"
+                          Visible="@(AssignmentCount > 0)">
+                    <MudButton Href="assignments"
+                               Variant="Variant.Text"
+                               Color="Color.Inherit"
+                               StartIcon="@Icons.Material.Filled.Assignment"
+                               Class="appbar-link ml-4">
+                        Assignments
+                    </MudButton>
+                </MudBadge>
+                <MudButton Href="educators"
+                           Variant="Variant.Text"
+                           Color="Color.Inherit"
+                           StartIcon="@Icons.Material.Filled.Person"
+                           Class="appbar-link ml-4">
+                    Educators
+                </MudButton>
+            </Authorized>
+        </AuthorizeView>
         <MudSpacer />
 
         <AuthorizeView>
@@ -47,14 +57,6 @@
                     </form>
                 </MudStack>
             </Authorized>
-            <NotAuthorized>
-                <MudButton Href="/login"
-                           Variant="Variant.Text"
-                           Color="Color.Inherit"
-                           Class="mr-3">
-                    Log in
-                </MudButton>
-            </NotAuthorized>
         </AuthorizeView>
     </MudAppBar>
     <MudMainContent Class="pt-16 pa-4">
@@ -70,6 +72,7 @@
 </div>
 
 @code {
+    private const int AssignmentCount = 2;
     private bool _drawerOpen = true;
     private bool _isDarkMode = false;
     private MudTheme? _theme = null;
