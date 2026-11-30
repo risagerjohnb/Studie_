@@ -16,20 +16,19 @@
                    Class="appbar-link">
             Schedule
         </MudButton>
-
-        <MudButton Href="educators"
-                   Variant="Variant.Text"
-                   Color="Color.Inherit"
-                   StartIcon="@Icons.Material.Filled.Person"
-                   Class="appbar-link">
-            Educators
-        </MudButton>
         <MudButton Href="assignments"
                    Variant="Variant.Text"
                    Color="Color.Inherit"
                    StartIcon="@Icons.Material.Filled.Assignment"
                    Class="appbar-link">
             Assignments
+        </MudButton>
+        <MudButton Href="educators"
+                   Variant="Variant.Text"
+                   Color="Color.Inherit"
+                   StartIcon="@Icons.Material.Filled.Person"
+                   Class="appbar-link">
+            Educators
         </MudButton>
         <MudSpacer />
 
@@ -72,7 +71,7 @@
 
 @code {
     private bool _drawerOpen = true;
-    private bool _isDarkMode = true;
+    private bool _isDarkMode = false;
     private MudTheme? _theme = null;
 
     protected override void OnInitialized()
@@ -83,7 +82,37 @@
         {
             PaletteLight = _lightPalette,
             PaletteDark = _darkPalette,
-            LayoutProperties = new LayoutProperties()
+            LayoutProperties = new LayoutProperties(),
+            Typography = new Typography()
+            {
+                Default = new DefaultTypography()
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Open Sans", "Roboto", "Helvetica", "Arial", "sans-serif"],
+                    FontSize = "0.9375rem",
+                    LineHeight = "1.5"
+                },
+                H4 = new H4Typography()
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Open Sans", "sans-serif"],
+                    FontWeight = "600"
+                },
+                H5 = new H5Typography()
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Open Sans", "sans-serif"],
+                    FontWeight = "600"
+                },
+                H6 = new H6Typography()
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Open Sans", "sans-serif"],
+                    FontWeight = "600"
+                },
+                Button = new ButtonTypography()
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Open Sans", "sans-serif"],
+                    FontWeight = "500",
+                    TextTransform = "none" // Keeps button labels natural instead of ALL CAPS
+                }
+            }
         };
     }
 
@@ -99,41 +128,59 @@
 
     private readonly PaletteLight _lightPalette = new()
     {
-        Black = "#110e2d",
-        AppbarText = "#424242",
-        AppbarBackground = "rgba(255,255,255,0.8)",
-        DrawerBackground = "#ffffff",
-        GrayLight = "#e8e8e8",
-        GrayLighter = "#f9f9f9",
+        Primary = "#497B97",
+        PrimaryDarken = "#37627A",
+        PrimaryLighten = "#6E9BB3",
+        Secondary = "#3898EC",
+        Info = "#3898EC",
+        Black = "#1E262C",
+        Surface = "#FFFFFF",
+        Background = "#F7F9FA",
+        BackgroundGray = "#EEF2F5",
+        AppbarText = "#2B343B",
+        AppbarBackground = "rgba(255,255,255,0.92)",
+        DrawerBackground = "#497B97",
+        DrawerText = "#FFFFFF",
+        DrawerIcon = "#FFFFFF",
+        TextPrimary = "#2B343B",
+        TextSecondary = "#5A6570",
+        LinesDefault = "#D8DEE4",
+        TableLines = "#D8DEE4",
+        Divider = "#E3E8ED",
+        GrayLight = "#E8EEF2",
+        GrayLighter = "#F7F9FA",
     };
 
     private readonly PaletteDark _darkPalette = new()
     {
-        Primary = "#7e6fff",
-        Surface = "#1e1e2d",
-        Background = "#1a1a27",
-        BackgroundGray = "#151521",
-        AppbarText = "#92929f",
-        AppbarBackground = "rgba(26,26,39,0.8)",
-        DrawerBackground = "#1a1a27",
-        ActionDefault = "#74718e",
+        Primary = "#68A3C4",
+        PrimaryDarken = "#497B97",
+        PrimaryLighten = "#8CBAD4",
+        Secondary = "#4DA6FF",
+        Surface = "#1C252C",
+        Background = "#141B20",
+        BackgroundGray = "#10161A",
+        AppbarText = "#D6E0E7",
+        AppbarBackground = "rgba(20,27,32,0.90)",
+        DrawerBackground = "#182127",
+        ActionDefault = "#8FA1AE",
         ActionDisabled = "#9999994d",
-        ActionDisabledBackground = "#605f6d4d",
-        TextPrimary = "#b2b0bf",
-        TextSecondary = "#92929f",
+        ActionDisabledBackground = "#5666724d",
+        TextPrimary = "#E3E9ED",
+        TextSecondary = "#9AAAB5",
         TextDisabled = "#ffffff33",
-        DrawerIcon = "#92929f",
-        DrawerText = "#92929f",
-        GrayLight = "#2a2833",
-        GrayLighter = "#1e1e2d",
-        Info = "#4a86ff",
-        Success = "#3dcb6c",
-        Warning = "#ffb545",
-        Error = "#ff3f5f",
-        LinesDefault = "#33323e",
-        TableLines = "#33323e",
-        Divider = "#292838",
-        OverlayLight = "#1e1e2d80",
+        DrawerIcon = "#9AAAB5",
+        DrawerText = "#D6E0E7",
+        GrayLight = "#26323B",
+        GrayLighter = "#1C252C",
+        Info = "#4DA6FF",
+        Success = "#3DCB6C",
+        Warning = "#FFB545",
+        Error = "#FF4F64",
+        LinesDefault = "#2C3943",
+        TableLines = "#2C3943",
+        Divider = "#243038",
+        OverlayLight = "#1C252C80",
     };
 
     public string DarkLightModeButtonIcon => _isDarkMode switch

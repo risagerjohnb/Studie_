@@ -2,6 +2,8 @@
 @page "/schedule"
 @attribute [Authorize]
 @using Studie_.Models
+@using Studie_.Components.Dialogs
+@inject IDialogService DialogService
 
 <PageTitle>Schedule - Studie #</PageTitle>
 
@@ -55,13 +57,32 @@
                         else
                         {
                             <MudStack Spacing="3">
-                                @foreach (var session in day.Classes)
+                                @for (var sessionIndex = 0; sessionIndex < day.Classes.Count; sessionIndex++)
                                 {
-                                    <MudPaper Elevation="0" Class="" Style="background: var(--mud-palette-background-grey); border-radius: 10px;">
+                                    var session = day.Classes[sessionIndex];
+                                    var isPresent = ((int)day.Date.DayOfWeek + sessionIndex) % 2 == 0;
+                                    <MudPaper Elevation="0"
+                                              Class="pa-3"
+                                              Style="background: var(--mud-palette-background-grey); border-radius: 10px; cursor: pointer;"
+                                              role="button"
+                                              tabindex="0"
+                                              aria-label="View lesson details"
+                                              @onclick="@(() => OpenLessonDetailsAsync(session, day.Date))"
+                                              @onkeydown="@(args => HandleLessonCardKeyDown(args, session, day.Date))">
                                         <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;">
                                             <MudText Typo="Typo.h6"><strong>@session.Subject</strong></MudText>
                                             <MudText Typo="Typo.body2" Color="Color.Primary">
                                                 <strong>@session.TimeRange</strong>
+                                                <MudTooltip Text="Sample attendance status">
+                                                    <MudChip T="string"
+                                                             Size="Size.Small"
+                                                             Color="@(isPresent ? Color.Success : Color.Error)"
+                                                             Variant="Variant.Filled"
+                                                             Class="mt-2"
+                                                             StartIcon="@(isPresent ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)">
+                                                        @(isPresent ? "Present" : "Absent")
+                                                    </MudChip>
+                                                </MudTooltip>
                                             </MudText>
                                         </div>
                                         <MudDivider />
@@ -162,6 +183,26 @@
             new() { TimeRange = "10:15 - 11:45", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Review goals and progress." }
         ]
     };
+
+    private async Task OpenLessonDetailsAsync(ClassSession session, DateTime classDate)
+    {
+        var parameters = new DialogParameters<LessonDetailsDialog>
+        {
+            { dialog => dialog.Session, session },
+            { dialog => dialog.ClassDate, classDate }
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+
+        await DialogService.ShowAsync<LessonDetailsDialog>(session.Subject, parameters, options);
+    }
+
+    private Task HandleLessonCardKeyDown(KeyboardEventArgs args, ClassSession session, DateTime classDate) =>
+        args.Key is "Enter" or " " ? OpenLessonDetailsAsync(session, classDate) : Task.CompletedTask;
 
     private static DateTime StartOfWeek(DateTime dt)
     {

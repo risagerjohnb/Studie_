@@ -1,0 +1,55 @@
+@using Studie_.Models
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Session.Subject</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@ClassDate.ToString("dddd, d MMMM yyyy")</MudText>
+            </MudStack>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.Schedule" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@Session.TimeRange</MudText>
+            </MudStack>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.LocationOn" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@Session.Room</MudText>
+            </MudStack>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">@Session.Educator</MudText>
+            </MudStack>
+            <MudDivider />
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Lesson notes</MudText>
+                @if (string.IsNullOrWhiteSpace(Session.Notes) || string.Equals(Session.Notes, "No notes", StringComparison.OrdinalIgnoreCase))
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No additional details for this lesson.</MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2">@Session.Notes</MudText>
+                }
+            </div>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public ClassSession Session { get; set; } = null!;
+
+    [Parameter]
+    public DateTime ClassDate { get; set; }
+
+    private void Close() => MudDialog.Close();
+}
