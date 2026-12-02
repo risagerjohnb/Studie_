@@ -9,5 +9,6 @@ namespace Studie_.Models
         public string Name { get; set; } = string.Empty;
         public string Role { get; set; } = "User";
         public bool EmailNotificationsEnabled { get; set; } = false;
+        public string AlternateEmail { get; set; } = string.Empty;
     }
 }

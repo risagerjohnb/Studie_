@@ -1,0 +1,81 @@
+﻿@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
+@using Studie_.Models
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
+@inject NavigationManager Navigation
+
+@page "/profile"
+
+<PageTitle>Student # - Profile</PageTitle>
+
+<MudGrid>
+    <MudItem>
+        <MudText Typo="Typo.h4">Student Profile</MudText>
+        <MudText>Name: @_currentUserName</MudText>
+        <MudText>Institution: @_institutionName</MudText>
+        @if(_isEditing == true)
+        {
+            <MudTextField T="string" Label="Alt email" @bind-Value="_alternateEmail"></MudTextField>
+        }
+        else
+        {
+            <MudText>Alternate Email: @_alternateEmail</MudText>
+        }
+        <MudSwitch T="bool" Label="Email Notifications" @bind-Value="_currentUserEmailNotificationsEnabled" Color="Color.Primary"></MudSwitch>
+        <MudSwitch T="bool" Label="Dark Mode" @bind-Value="_isDarkMode" Color="Color.Primary"></MudSwitch>
+        <MudButton Color="Color.Primary" OnClick="EditInfo">Edit</MudButton>
+        <MudButton Color="Color.Primary" OnClick="SaveChanges">Save</MudButton>
+    </MudItem>
+</MudGrid>
+
+@code{
+
+    bool _isEditing = false;
+    string _errorMessage = string.Empty;
+    bool _isDarkMode = false;
+    bool _emailNotifications = false;
+    string _currentUserName = string.Empty;
+    bool _currentUserEmailNotificationsEnabled = false;
+    string _institutionName = string.Empty;
+    string _alternateEmail = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is null)
+        {
+            _errorMessage = "Could not identify the signed-in user.";
+            return;
+        }
+
+        _currentUserName = currentUser?.UserName ?? "Unknown User";
+        _currentUserEmailNotificationsEnabled = currentUser.EmailNotificationsEnabled;
+        _alternateEmail = currentUser.AlternateEmail;
+
+        var institutionName = await DbContext.Institutions
+            .AsNoTracking()
+            .Where(institution => institution.Id == currentUser.InstitutionId)
+            .Select(institution => institution.Name)
+            .FirstOrDefaultAsync();
+
+        _institutionName = institutionName ?? "Unknown Institution";
+    }
+
+    private void EditInfo()
+    {
+        _isEditing = true;
+    }
+
+    private async Task SaveChanges()
+    {
+
+        _isEditing = false;
+    } 
+}
