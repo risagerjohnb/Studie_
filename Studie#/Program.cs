@@ -6,6 +6,7 @@ using MudBlazor.Services;
 using Studie_.Components;
 using Studie_.Data;
 using Studie_.Models;
+using Studie_.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +40,7 @@ builder.Services.AddIdentity<InstitutionUsers, IdentityRole>()
     .AddDefaultTokenProviders();
 
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<IUserProfileService, IdentityUserProfileService>();
 
 var app = builder.Build();
 
