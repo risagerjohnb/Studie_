@@ -22,7 +22,8 @@
                     <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap" Spacing="2" Style="width: 100%; text-align: left;">
                         <div>
                             <MudText Typo="Typo.subtitle1"><strong>@assignment.Title</strong></MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">@assignment.Course</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Course: @assignment.Course</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary"> Description: @assignment.Description</MudText>
                         </div>
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             @if (assignment.IsSubmitted)
@@ -86,18 +87,18 @@
 @code {
     private readonly AssignmentSummary[] _currentAssignments =
     [
-        new("Projekt 3 - Milestone 1", "projekt 3", DateTime.Today.AddDays(3)),
-        new("Projekt 3 - Final submission", "projekt 3", DateTime.Today.AddDays(14))
+        new("Projekt 3 - Milestone 1", "projekt 3", DateTime.Today.AddDays(3), "write anything new"),
+        new("Projekt 3 - Final submission", "projekt 3", DateTime.Today.AddDays(14), "write something new")
     ];
 
-    private sealed class AssignmentSummary(string title, string course, DateTime dueDate)
+    private sealed class AssignmentSummary(string title, string course, DateTime dueDate, string desc)
     {
         public string Title { get; } = title;
         public string Course { get; } = course;
         public DateTime DueDate { get; } = dueDate;
         public bool IsExpanded { get; set; }
         public bool IsSubmitted { get; set; }
-        public string? Description { get; set; }
+        public string? Description { get; set; } = desc;
         public List<IBrowserFile> SelectedFiles { get; } = [];
     }
 
