@@ -175,7 +175,7 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "Title")
                         .IsUnique();
 
-                    b.ToTable("Assignments");
+                    b.ToTable("Assignments", (string)null);
                 });
 
             modelBuilder.Entity("Studie_.Models.ClassSession", b =>
@@ -216,7 +216,7 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "DayOfWeek", "TimeRange")
                         .IsUnique();
 
-                    b.ToTable("ClassSessions");
+                    b.ToTable("ClassSessions", (string)null);
                 });
 
             modelBuilder.Entity("Studie_.Models.Educator", b =>
@@ -246,7 +246,7 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "Email")
                         .IsUnique();
 
-                    b.ToTable("Educators");
+                    b.ToTable("Educators", (string)null);
                 });
 
             modelBuilder.Entity("Studie_.Models.InstitutionUsers", b =>
@@ -345,7 +345,7 @@ namespace Studie_.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Institutions");
+                    b.ToTable("Institutions", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

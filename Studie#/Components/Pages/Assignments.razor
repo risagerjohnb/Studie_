@@ -20,11 +20,6 @@
         </MudText>
     </MudStack>
 
-    @if (!string.IsNullOrWhiteSpace(_loadError))
-    {
-        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@_loadError</MudAlert>
-    }
-
     <MudText Typo="Typo.h5" Class="mb-3">Current assignments</MudText>
     <MudStack Spacing="3" Class="mb-6">
         @foreach (var assignment in _currentAssignments)
@@ -36,7 +31,6 @@
                         <div>
                             <MudText Typo="Typo.subtitle1"><strong>@assignment.Title</strong></MudText>
                             <MudText Typo="Typo.body2" Color="Color.Secondary">Course: @assignment.Course</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary"> Description: @assignment.Description</MudText>
                         </div>
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             @if (assignment.IsSubmitted)
@@ -98,23 +92,7 @@
 </MudContainer>
 
 @code {
-    private List<AssignmentSummary> _currentAssignments = [];
-    private string? _loadError;
-
-    private sealed class AssignmentSummary(Assignment record)
-    {
-        public string Title => record.Title;
-        public string Course => record.Course;
-        public DateTime DueDate => record.DueDate;
-        public bool IsExpanded { get; set; }
-        public bool IsSubmitted { get; set; }
-        public string? Description
-        {
-            get => record.Description;
-            set => record.Description = value ?? string.Empty;
-        }
-        public List<IBrowserFile> SelectedFiles { get; } = [];
-    }
+    private List<Assignment> _currentAssignments = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -122,24 +100,21 @@
         var currentUser = await UserManager.GetUserAsync(authenticationState.User);
         if (currentUser is null)
         {
-            _loadError = "Could not identify the signed-in user.";
-            return;
+            throw new InvalidOperationException("Could not identify the signed-in user.");
         }
 
-        _currentAssignments = (await DbContext.Assignments
+        _currentAssignments = await DbContext.Assignments
             .Where(assignment => assignment.InstitutionId == currentUser.InstitutionId)
             .OrderBy(assignment => assignment.DueDate)
-            .ToListAsync())
-            .Select(assignment => new AssignmentSummary(assignment))
-            .ToList();
+            .ToListAsync();
     }
 
-    private static void OnFilesSelected(AssignmentSummary assignment, InputFileChangeEventArgs args)
+    private static void OnFilesSelected(Assignment assignment, InputFileChangeEventArgs args)
     {
         assignment.SelectedFiles.AddRange(args.GetMultipleFiles());
     }
 
-    private static void RemoveFile(AssignmentSummary assignment, IBrowserFile file)
+    private static void RemoveFile(Assignment assignment, IBrowserFile file)
     {
         assignment.SelectedFiles.Remove(file);
     }
@@ -151,7 +126,7 @@
         _ => $"{bytes / (1024.0 * 1024):0.#} MB"
     };
 
-    private async Task PreviewSubmission(AssignmentSummary assignment)
+    private async Task PreviewSubmission(Assignment assignment)
     {
         if (assignment.SelectedFiles.Count == 0)
         {

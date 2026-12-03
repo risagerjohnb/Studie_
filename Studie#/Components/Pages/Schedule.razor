@@ -41,6 +41,11 @@
                        Margin="Margin.Dense"
                        Editable="true" />
     </MudStack>
+    @if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">@_loadError</MudAlert>
+    }
+
     <MudGrid Spacing="2">
         @foreach (var day in _weekDays)
         {
@@ -118,6 +123,7 @@
 @code {
     private DateTime _selectedDate = DateTime.Today;
     private bool _showChatHint;
+    private string? _loadError;
     private List<DayScheduleColumn> _weekDays = [];
     private List<ClassSession> _lessons = [];
 
@@ -133,6 +139,7 @@
         var currentUser = await UserManager.GetUserAsync(authenticationState.User);
         if (currentUser is null)
         {
+            _loadError = "Could not identify the signed-in user.";
             return;
         }
 

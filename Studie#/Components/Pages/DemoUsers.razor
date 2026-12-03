@@ -1,0 +1,165 @@
+@page "/demo-users"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
+@using Studie_.Models
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
+@inject IWebHostEnvironment Environment
+@inject ISnackbar Snackbar
+
+<PageTitle>Demo users - Studie #</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-8">
+
+    <MudPaper Outlined="true" Class="pa-5" Style="border-radius: 12px;">
+        <MudStack Spacing="3">
+            <MudTextField T="string" Label="Name" @bind-Value="_name" Required="true" />
+            <MudTextField T="string" Label="Email" @bind-Value="_email" InputType="InputType.Email" Required="true" />
+            <MudTextField T="string" Label="Password" @bind-Value="_password" InputType="InputType.Password" Required="true" />
+            <MudSelect T="string" Label="Account type" @bind-Value="_role">
+                <MudSelectItem Value="@( "Student" )">Student</MudSelectItem>
+                <MudSelectItem Value="@( "Teacher" )">Teacher</MudSelectItem>
+            </MudSelect>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateUserAsync" Disabled="_isCreating">
+                @(_isCreating ? "Creating…" : "Create user")
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Outlined="true" Class="pa-5 mt-5" Style="border-radius: 12px;">
+        @if (_users.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No users found.</MudText>
+        }
+        else
+        {
+            <MudStack Spacing="2">
+                @foreach (var user in _users)
+                {
+                    <MudPaper Elevation="0" Class="pa-3" Style="background: var(--mud-palette-background-grey); border-radius: 8px;">
+                        <MudText Typo="Typo.subtitle2">@user.Name</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">@user.Email · @user.Role</MudText>
+                        <MudButton OnClick="@( () => RemoveUserAsync(user) )" Color="Color.Error" Variant="Variant.Filled">Remove user</MudButton>
+                    </MudPaper>
+                }
+            </MudStack>
+        }
+    </MudPaper>
+    
+</MudContainer>
+
+@code {
+    private bool _canCreateUsers;
+    private bool _isCreating;
+    private string _name = string.Empty;
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private string _role = "Student";
+    private string? _message;
+    private Severity _messageSeverity = Severity.Info;
+    private List<InstitutionUsers> _users = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Environment.IsDevelopment())
+        {
+            return;
+        }
+
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+
+        await LoadUsersAsync();
+    }
+
+    private async Task LoadUsersAsync()
+    {
+        _users = await UserManager.Users
+            .AsNoTracking()
+            .OrderBy(user => user.Name)
+            .ToListAsync();
+    }
+
+    private async Task CreateUserAsync()
+    {
+        _message = null;
+        if (!Environment.IsDevelopment())
+        {
+            _message = "This page is only available in development.";
+            _messageSeverity = Severity.Error;
+            return;
+        }
+
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+
+        if (string.IsNullOrWhiteSpace(_name) ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(_email) ||
+            string.IsNullOrWhiteSpace(_password) ||
+            _role is not ("Student" or "Teacher"))
+        {
+            _message = "Enter a name, valid email, password, and account type.";
+            _messageSeverity = Severity.Warning;
+            return;
+        }
+
+        _isCreating = true;
+        try
+        {
+            var user = new InstitutionUsers
+            {
+                UserName = _email.Trim(),
+                Email = _email.Trim(),
+                EmailConfirmed = true,
+                Name = _name.Trim(),
+                Role = _role,
+                InstitutionId = currentUser.InstitutionId
+            };
+
+            var result = await UserManager.CreateAsync(user, _password);
+            if (!result.Succeeded)
+            {
+                _message = string.Join(" ", result.Errors.Select(error => error.Description));
+                _messageSeverity = Severity.Error;
+                return;
+            }
+
+            _message = $"Created {_role} account for {user.Email}.";
+            _messageSeverity = Severity.Success;
+            Snackbar.Add(_message, Severity.Success);
+            _name = string.Empty;
+            _email = string.Empty;
+            _password = string.Empty;
+            _role = "Student";
+            await LoadUsersAsync();
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task RemoveUserAsync(InstitutionUsers user)
+    {
+        _message = null;
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        var result = await UserManager.DeleteAsync(user);
+
+        if (!result.Succeeded)
+        {
+            _message = string.Join(" ", result.Errors.Select(error => error.Description));
+            _messageSeverity = Severity.Error;
+            return;
+        }
+        _message = $"Removed account for {user.Email}.";
+        _messageSeverity = Severity.Success;
+        Snackbar.Add(_message, Severity.Success);
+        await LoadUsersAsync();
+    }
+}

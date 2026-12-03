@@ -1,9 +1,13 @@
 ﻿@attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@using Studie_.Services
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
+@using Studie_.Models
 @inject AuthenticationStateProvider AuthStateProvider
-@inject IUserProfileService UserProfileService
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
 @inject ISnackbar Snackbar
 
 @page "/profile"
@@ -123,20 +127,29 @@
     protected override async Task OnInitializedAsync()
     {
         var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var profile = await UserProfileService.GetCurrentAsync(authenticationState.User);
-        if (profile is null)
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is null)
         {
             _errorMessage = "Could not identify the signed-in user.";
             _isLoading = false;
             return;
         }
 
-        _currentUserName = profile.Name;
-        _institutionName = profile.InstitutionName;
-        _currentUserEmailNotificationsEnabled = profile.EmailNotificationsEnabled;
-        _savedEmailNotificationsEnabled = profile.EmailNotificationsEnabled;
-        _alternateEmail = profile.AlternateEmail;
-        _savedAlternateEmail = profile.AlternateEmail;
+        _currentUserName = string.IsNullOrWhiteSpace(currentUser.Name)
+            ? currentUser.UserName ?? "Unknown user"
+            : currentUser.Name;
+        _currentUserEmailNotificationsEnabled = currentUser.EmailNotificationsEnabled;
+        _savedEmailNotificationsEnabled = currentUser.EmailNotificationsEnabled;
+        _alternateEmail = currentUser.AlternateEmail;
+        _savedAlternateEmail = currentUser.AlternateEmail;
+
+        var institutionName = await DbContext.Institutions
+            .AsNoTracking()
+            .Where(institution => institution.Id == currentUser.InstitutionId)
+            .Select(institution => institution.Name)
+            .FirstOrDefaultAsync();
+
+        _institutionName = institutionName ?? "Unknown institution";
         _isLoading = false;
     }
 
@@ -170,21 +183,28 @@
         _errorMessage = string.Empty;
 
         var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var result = await UserProfileService.UpdateCurrentAsync(
-            authenticationState.User,
-            _alternateEmail,
-            _currentUserEmailNotificationsEnabled);
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is null)
+        {
+            _errorMessage = "Could not identify the signed-in user. Please sign in again.";
+            _isSaving = false;
+            return;
+        }
+
+        currentUser.AlternateEmail = _alternateEmail.Trim();
+        currentUser.EmailNotificationsEnabled = _currentUserEmailNotificationsEnabled;
+        var result = await UserManager.UpdateAsync(currentUser);
 
         _isSaving = false;
         if (!result.Succeeded)
         {
-            _errorMessage = result.ErrorMessage ?? "Could not save your profile.";
+            _errorMessage = string.Join(" ", result.Errors.Select(error => error.Description));
             return;
         }
 
-        _savedAlternateEmail = _alternateEmail.Trim();
-        _alternateEmail = _savedAlternateEmail;
-        _savedEmailNotificationsEnabled = _currentUserEmailNotificationsEnabled;
+        _savedAlternateEmail = currentUser.AlternateEmail;
+        _alternateEmail = currentUser.AlternateEmail;
+        _savedEmailNotificationsEnabled = currentUser.EmailNotificationsEnabled;
         _isEditing = false;
         Snackbar.Add("Profile updated", Severity.Success);
     }
