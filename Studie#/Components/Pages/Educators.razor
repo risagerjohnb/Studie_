@@ -85,14 +85,7 @@
     @code {
     private bool _isLoading = true;
     private string? _errorMessage;
-    private List<EducatorViewModel> _educators = [];
-
-    private sealed class EducatorViewModel
-    {
-        public string Name { get; init; } = string.Empty;
-        public string Email { get; init; } = string.Empty;
-        public string Role { get; init; } = string.Empty;
-    }
+    private List<Educator> _educators = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,32 +99,17 @@
                 return;
             }
 
-            var institutionName = await DbContext.Institutions
-                .AsNoTracking()
-                .Where(institution => institution.Id == currentUser.InstitutionId)
-                .Select(institution => institution.Name)
-                .SingleOrDefaultAsync();
-
-            _educators = institutionName switch
-            {
-                "Aarhus Tech" =>
-                [
-                    new() { Name = "Kenneth Larsen", Email = "klt@aarhustech.test", Role = "Teacher" },
-                    new() { Name = "Sofie Nielsen", Email = "sofie.nielsen@aarhustech.test", Role = "Instructor" },
-                    new() { Name = "Mikkel Jensen", Email = "mikkel.jensen@aarhustech.test", Role = "Teacher" }
-                ],
-                "Test Institution" =>
-                [
-                    new() { Name = "Maja Eriksen", Email = "mje@testinstitution.test", Role = "Instructor" },
-                    new() { Name = "Sara Bruun", Email = "sbr@testinstitution.test", Role = "Teacher" }
-                ],
-                _ => []
-            };
-
-            if (string.IsNullOrWhiteSpace(institutionName))
+            if (string.IsNullOrWhiteSpace(currentUser.InstitutionId))
             {
                 _errorMessage = "The signed-in user is not linked to an institution.";
+                return;
             }
+
+            _educators = await DbContext.Educators
+                .AsNoTracking()
+                .Where(educator => educator.InstitutionId == currentUser.InstitutionId)
+                .OrderBy(educator => educator.Name)
+                .ToListAsync();
         }
         catch (InvalidOperationException exception)
         {

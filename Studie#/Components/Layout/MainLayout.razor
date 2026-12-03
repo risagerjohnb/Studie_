@@ -1,5 +1,12 @@
 ﻿@inherits LayoutComponentBase
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
+@using Studie_.Models
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
 
 <MudPopoverProvider></MudPopoverProvider>
 <MudDialogProvider></MudDialogProvider>
@@ -18,11 +25,11 @@
                            Class="appbar-link ml-4">
                     Schedule
                 </MudButton>
-                <MudBadge Content="@AssignmentCount"
+                <MudBadge Content="@_assignmentCount"
                           Color="Color.Error"
                           Overlap="true"
                           Bordered="true"
-                          Visible="@(AssignmentCount > 0)">
+                          Visible="@(_assignmentCount > 0)">
                     <MudButton Href="assignments"
                                Variant="Variant.Text"
                                Color="Color.Inherit"
@@ -79,7 +86,7 @@
 </div>
 
 @code {
-    private const int AssignmentCount = 2;
+    private int _assignmentCount;
     private bool _drawerOpen = true;
     private bool _isDarkMode = false;
     private MudTheme? _theme = null;
@@ -124,6 +131,17 @@
                 }
             }
         };
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is not null)
+        {
+            _assignmentCount = await DbContext.Assignments
+                .CountAsync(assignment => assignment.InstitutionId == currentUser.InstitutionId);
+        }
     }
 
     private void DrawerToggle()

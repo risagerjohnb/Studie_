@@ -1,9 +1,16 @@
 ﻿@page "/"
 @page "/schedule"
 @attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
 @using Studie_.Models
 @using Studie_.Components.Dialogs
 @inject IDialogService DialogService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
 
 <PageTitle>Schedule - Studie #</PageTitle>
 
@@ -112,6 +119,7 @@
     private DateTime _selectedDate = DateTime.Today;
     private bool _showChatHint;
     private List<DayScheduleColumn> _weekDays = [];
+    private List<ClassSession> _lessons = [];
 
     private sealed class DayScheduleColumn
     {
@@ -119,8 +127,22 @@
         public List<ClassSession> Classes { get; set; } = [];
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is null)
+        {
+            return;
+        }
+
+        _lessons = await DbContext.ClassSessions
+            .AsNoTracking()
+            .Where(lesson => lesson.InstitutionId == currentUser.InstitutionId)
+            .OrderBy(lesson => lesson.DayOfWeek)
+            .ThenBy(lesson => lesson.TimeRange)
+            .ToListAsync();
+
         LoadWeek();
     }
 
@@ -148,42 +170,10 @@
             .Select(dayOffset => new DayScheduleColumn
             {
                 Date = monday.AddDays(dayOffset),
-                Classes = GetClassesForDay(dayOffset)
+                Classes = _lessons.Where(lesson => lesson.DayOfWeek == dayOffset).ToList()
             })
             .ToList();
     }
-
-    private static List<ClassSession> GetClassesForDay(int dayOffset) => dayOffset switch
-    {
-        0 =>
-        [
-            new() { TimeRange = "08:15 - 09:45", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Bring your laptop." },
-            new() { TimeRange = "10:00 - 11:30", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "12:15 - 13:45", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Team project work." }
-        ],
-        1 =>
-        [
-            new() { TimeRange = "08:15 - 09:45", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "10:00 - 11:30", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Responsive layouts." },
-            new() { TimeRange = "12:15 - 13:45", Subject = "projekt 3", Educator = "klt", Room = "AC206" }
-        ],
-        2 =>
-        [
-            new() { TimeRange = "09:00 - 10:30", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "10:45 - 12:15", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Project check-in." }
-        ],
-        3 =>
-        [
-            new() { TimeRange = "08:15 - 09:45", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "10:00 - 11:30", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "12:15 - 13:45", Subject = "projekt 3", Educator = "klt", Room = "AC206" }
-        ],
-        _ =>
-        [
-            new() { TimeRange = "08:30 - 10:00", Subject = "projekt 3", Educator = "klt", Room = "AC206" },
-            new() { TimeRange = "10:15 - 11:45", Subject = "projekt 3", Educator = "klt", Room = "AC206", Notes = "Review goals and progress." }
-        ]
-    };
 
     private async Task OpenLessonDetailsAsync(ClassSession session, DateTime classDate)
     {

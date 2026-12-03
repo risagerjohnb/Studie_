@@ -1,6 +1,14 @@
 @page "/assignments"
 @attribute [Authorize]
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Studie_.Data
+@using Studie_.Models
 @inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<InstitutionUsers> UserManager
+@inject ApplicationDbContext DbContext
 
 <PageTitle>Assignments - Studie #</PageTitle>
 
@@ -11,6 +19,11 @@
             View upcoming deadlines.
         </MudText>
     </MudStack>
+
+    @if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@_loadError</MudAlert>
+    }
 
     <MudText Typo="Typo.h5" Class="mb-3">Current assignments</MudText>
     <MudStack Spacing="3" Class="mb-6">
@@ -85,21 +98,40 @@
 </MudContainer>
 
 @code {
-    private readonly AssignmentSummary[] _currentAssignments =
-    [
-        new("Projekt 3 - Milestone 1", "projekt 3", DateTime.Today.AddDays(3), "write anything new"),
-        new("Projekt 3 - Final submission", "projekt 3", DateTime.Today.AddDays(14), "write something new")
-    ];
+    private List<AssignmentSummary> _currentAssignments = [];
+    private string? _loadError;
 
-    private sealed class AssignmentSummary(string title, string course, DateTime dueDate, string desc)
+    private sealed class AssignmentSummary(Assignment record)
     {
-        public string Title { get; } = title;
-        public string Course { get; } = course;
-        public DateTime DueDate { get; } = dueDate;
+        public string Title => record.Title;
+        public string Course => record.Course;
+        public DateTime DueDate => record.DueDate;
         public bool IsExpanded { get; set; }
         public bool IsSubmitted { get; set; }
-        public string? Description { get; set; } = desc;
+        public string? Description
+        {
+            get => record.Description;
+            set => record.Description = value ?? string.Empty;
+        }
         public List<IBrowserFile> SelectedFiles { get; } = [];
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
+        if (currentUser is null)
+        {
+            _loadError = "Could not identify the signed-in user.";
+            return;
+        }
+
+        _currentAssignments = (await DbContext.Assignments
+            .Where(assignment => assignment.InstitutionId == currentUser.InstitutionId)
+            .OrderBy(assignment => assignment.DueDate)
+            .ToListAsync())
+            .Select(assignment => new AssignmentSummary(assignment))
+            .ToList();
     }
 
     private static void OnFilesSelected(AssignmentSummary assignment, InputFileChangeEventArgs args)
@@ -119,7 +151,7 @@
         _ => $"{bytes / (1024.0 * 1024):0.#} MB"
     };
 
-    private void PreviewSubmission(AssignmentSummary assignment)
+    private async Task PreviewSubmission(AssignmentSummary assignment)
     {
         if (assignment.SelectedFiles.Count == 0)
         {
@@ -127,6 +159,7 @@
             return;
         }
 
+        await DbContext.SaveChangesAsync();
         assignment.IsSubmitted = true;
         Snackbar.Add("Assignment submitted", Severity.Success);
     }

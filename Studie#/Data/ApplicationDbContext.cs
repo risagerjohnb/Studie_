@@ -13,8 +13,38 @@ namespace Studie_.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<Educator>()
+                .HasOne<Institutions>()
+                .WithMany()
+                .HasForeignKey(educator => educator.InstitutionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<Educator>()
+                .HasIndex(educator => new { educator.InstitutionId, educator.Email })
+                .IsUnique();
+
+            builder.Entity<ClassSession>()
+                .HasOne<Institutions>()
+                .WithMany()
+                .HasForeignKey(lesson => lesson.InstitutionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ClassSession>()
+                .HasIndex(lesson => new { lesson.InstitutionId, lesson.DayOfWeek, lesson.TimeRange })
+                .IsUnique();
+
+            builder.Entity<Assignment>()
+                .HasOne<Institutions>()
+                .WithMany()
+                .HasForeignKey(assignment => assignment.InstitutionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<Assignment>()
+                .HasIndex(assignment => new { assignment.InstitutionId, assignment.Title })
+                .IsUnique();
         }
 
-        public DbSet <Institutions> Institutions { get; set; }
+        public DbSet<Institutions> Institutions { get; set; }
+        public DbSet<Educator> Educators { get; set; }
+        public DbSet<ClassSession> ClassSessions { get; set; }
+        public DbSet<Assignment> Assignments { get; set; }
     }
 }
