@@ -19,5 +19,11 @@ public class Assignment
     public bool IsSubmitted { get; set; }
 
     [NotMapped]
+    public string SubmissionDescription { get; set; } = string.Empty;
+
+    [NotMapped]
+    public AssignmentSubmission? CurrentSubmission { get; set; }
+
+    [NotMapped]
     public List<IBrowserFile> SelectedFiles { get; } = [];
 }

@@ -49,11 +49,29 @@
 
                 <MudCollapse Expanded="assignment.IsExpanded">
                     <MudStack Spacing="3" Class="pt-4">
-                        <MudTextField Label="Description"
-                                      @bind-Value="assignment.Description"
+                        <MudTextField Label="Submission note"
+                                      @bind-Value="assignment.SubmissionDescription"
                                       Variant="Variant.Outlined"
                                       Lines="3"
                                       Placeholder="Describe your work or add a note for your educator" />
+
+                        @if (assignment.CurrentSubmission is not null)
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                Last submitted @assignment.CurrentSubmission.SubmittedAt.ToLocalTime().ToString("g")
+                            </MudText>
+                            @if (assignment.CurrentSubmission.Files.Count > 0)
+                            {
+                                <MudList T="string" Dense="true">
+                                    @foreach (var file in assignment.CurrentSubmission.Files)
+                                    {
+                                        <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle">
+                                            @file.FileName (@FormatFileSize(file.Size))
+                                        </MudListItem>
+                                    }
+                                </MudList>
+                            }
+                        }
 
                         <div>
                             <MudText Typo="Typo.subtitle2" Class="mb-2">Attach files</MudText>
@@ -92,26 +110,55 @@
 </MudContainer>
 
 @code {
+    private const int MaxFiles = 5;
+    private const long MaxUploadBytes = 5 * 1024 * 1024;
     private List<Assignment> _currentAssignments = [];
+    private InstitutionUsers _currentUser = null!;
 
     protected override async Task OnInitializedAsync()
     {
         var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var currentUser = await UserManager.GetUserAsync(authenticationState.User);
-        if (currentUser is null)
-        {
-            throw new InvalidOperationException("Could not identify the signed-in user.");
-        }
+        _currentUser = await UserManager.GetUserAsync(authenticationState.User)
+            ?? throw new InvalidOperationException("Could not identify the signed-in user.");
 
         _currentAssignments = await DbContext.Assignments
-            .Where(assignment => assignment.InstitutionId == currentUser.InstitutionId)
+            .Where(assignment => assignment.InstitutionId == _currentUser.InstitutionId)
             .OrderBy(assignment => assignment.DueDate)
             .ToListAsync();
+
+        var assignmentIds = _currentAssignments.Select(assignment => assignment.Id).ToList();
+        var submissions = await DbContext.AssignmentSubmissions
+            .Include(submission => submission.Files)
+            .Where(submission => submission.UserId == _currentUser.Id && assignmentIds.Contains(submission.AssignmentId))
+            .ToDictionaryAsync(submission => submission.AssignmentId);
+
+        foreach (var assignment in _currentAssignments)
+        {
+            if (submissions.TryGetValue(assignment.Id, out var submission))
+            {
+                assignment.CurrentSubmission = submission;
+                assignment.SubmissionDescription = submission.Description;
+                assignment.IsSubmitted = true;
+            }
+        }
     }
 
-    private static void OnFilesSelected(Assignment assignment, InputFileChangeEventArgs args)
+    private void OnFilesSelected(Assignment assignment, InputFileChangeEventArgs args)
     {
-        assignment.SelectedFiles.AddRange(args.GetMultipleFiles());
+        if (args.FileCount + assignment.SelectedFiles.Count > MaxFiles)
+        {
+            Snackbar.Add($"You can attach up to {MaxFiles} files.", Severity.Warning);
+            return;
+        }
+
+        var files = args.GetMultipleFiles(MaxFiles);
+        if (files.Any(file => file.Size > MaxUploadBytes))
+        {
+            Snackbar.Add("Each file must be 5 MB or smaller.", Severity.Warning);
+            return;
+        }
+
+        assignment.SelectedFiles.AddRange(files);
     }
 
     private static void RemoveFile(Assignment assignment, IBrowserFile file)
@@ -128,14 +175,54 @@
 
     private async Task PreviewSubmission(Assignment assignment)
     {
-        if (assignment.SelectedFiles.Count == 0)
+        var existingSubmission = assignment.CurrentSubmission;
+        if (assignment.SelectedFiles.Count == 0 && existingSubmission?.Files.Count is not > 0)
         {
             Snackbar.Add("Attach at least one file before submitting.", Severity.Warning);
             return;
         }
 
+        if (existingSubmission is null)
+        {
+            existingSubmission = new AssignmentSubmission
+            {
+                AssignmentId = assignment.Id,
+                UserId = _currentUser.Id,
+                SubmittedAt = DateTime.UtcNow
+            };
+            DbContext.AssignmentSubmissions.Add(existingSubmission);
+        }
+        else
+        {
+            existingSubmission.SubmittedAt = DateTime.UtcNow;
+        }
+
+        existingSubmission.Description = assignment.SubmissionDescription;
+        if (assignment.SelectedFiles.Count > 0)
+        {
+            DbContext.AssignmentSubmissionFiles.RemoveRange(existingSubmission.Files);
+            existingSubmission.Files.Clear();
+
+            foreach (var file in assignment.SelectedFiles)
+            {
+                await using var stream = file.OpenReadStream(MaxUploadBytes);
+                await using var memoryStream = new MemoryStream();
+                await stream.CopyToAsync(memoryStream);
+                var content = memoryStream.ToArray();
+                existingSubmission.Files.Add(new AssignmentSubmissionFile
+                {
+                    FileName = Path.GetFileName(file.Name),
+                    ContentType = file.ContentType,
+                    Size = content.LongLength,
+                    Content = content
+                });
+            }
+        }
+
         await DbContext.SaveChangesAsync();
+        assignment.CurrentSubmission = existingSubmission;
         assignment.IsSubmitted = true;
+        assignment.SelectedFiles.Clear();
         Snackbar.Add("Assignment submitted", Severity.Success);
     }
 }

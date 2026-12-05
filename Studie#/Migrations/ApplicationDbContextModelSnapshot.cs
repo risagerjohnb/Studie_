@@ -175,7 +175,68 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "Title")
                         .IsUnique();
 
-                    b.ToTable("Assignments", (string)null);
+                    b.ToTable("Assignments");
+                });
+
+            modelBuilder.Entity("Studie_.Models.AssignmentSubmission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssignmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AssignmentId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("AssignmentSubmissions");
+                });
+
+            modelBuilder.Entity("Studie_.Models.AssignmentSubmissionFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssignmentSubmissionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentSubmissionId");
+
+                    b.ToTable("AssignmentSubmissionFiles");
                 });
 
             modelBuilder.Entity("Studie_.Models.ClassSession", b =>
@@ -216,7 +277,7 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "DayOfWeek", "TimeRange")
                         .IsUnique();
 
-                    b.ToTable("ClassSessions", (string)null);
+                    b.ToTable("ClassSessions");
                 });
 
             modelBuilder.Entity("Studie_.Models.Educator", b =>
@@ -246,7 +307,7 @@ namespace Studie_.Migrations
                     b.HasIndex("InstitutionId", "Email")
                         .IsUnique();
 
-                    b.ToTable("Educators", (string)null);
+                    b.ToTable("Educators");
                 });
 
             modelBuilder.Entity("Studie_.Models.InstitutionUsers", b =>
@@ -345,7 +406,7 @@ namespace Studie_.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Institutions", (string)null);
+                    b.ToTable("Institutions");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -408,6 +469,36 @@ namespace Studie_.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Studie_.Models.AssignmentSubmission", b =>
+                {
+                    b.HasOne("Studie_.Models.Assignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studie_.Models.InstitutionUsers", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Studie_.Models.AssignmentSubmissionFile", b =>
+                {
+                    b.HasOne("Studie_.Models.AssignmentSubmission", "AssignmentSubmission")
+                        .WithMany("Files")
+                        .HasForeignKey("AssignmentSubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignmentSubmission");
+                });
+
             modelBuilder.Entity("Studie_.Models.ClassSession", b =>
                 {
                     b.HasOne("Studie_.Models.Institutions", null)
@@ -435,6 +526,11 @@ namespace Studie_.Migrations
                         .IsRequired();
 
                     b.Navigation("Institution");
+                });
+
+            modelBuilder.Entity("Studie_.Models.AssignmentSubmission", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }

@@ -40,11 +40,33 @@ namespace Studie_.Data
             builder.Entity<Assignment>()
                 .HasIndex(assignment => new { assignment.InstitutionId, assignment.Title })
                 .IsUnique();
+
+            builder.Entity<AssignmentSubmission>()
+                .HasOne(submission => submission.Assignment)
+                .WithMany()
+                .HasForeignKey(submission => submission.AssignmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssignmentSubmission>()
+                .HasOne(submission => submission.User)
+                .WithMany()
+                .HasForeignKey(submission => submission.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssignmentSubmission>()
+                .HasIndex(submission => new { submission.AssignmentId, submission.UserId })
+                .IsUnique();
+
+            builder.Entity<AssignmentSubmissionFile>()
+                .HasOne(file => file.AssignmentSubmission)
+                .WithMany(submission => submission.Files)
+                .HasForeignKey(file => file.AssignmentSubmissionId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         public DbSet<Institutions> Institutions { get; set; }
         public DbSet<Educator> Educators { get; set; }
         public DbSet<ClassSession> ClassSessions { get; set; }
         public DbSet<Assignment> Assignments { get; set; }
+        public DbSet<AssignmentSubmission> AssignmentSubmissions { get; set; }
+        public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles { get; set; }
     }
 }
