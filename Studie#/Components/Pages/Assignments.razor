@@ -9,6 +9,7 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject UserManager<InstitutionUsers> UserManager
 @inject ApplicationDbContext DbContext
+@inject Studie_.Services.AssignmentNotificationService AssignmentNotifications
 
 <PageTitle>Assignments - Studie #</PageTitle>
 
@@ -98,8 +99,9 @@
                             <MudButton Variant="Variant.Filled"
                                        Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.Send"
+                                       Disabled="_isSubmitting"
                                        OnClick="@(() => PreviewSubmission(assignment))">
-                                Send assignment
+                                @(_isSubmitting ? "Sending…" : "Send assignment")
                             </MudButton>
                         </MudStack>
                     </MudStack>
@@ -114,12 +116,15 @@
     private const long MaxUploadBytes = 5 * 1024 * 1024;
     private List<Assignment> _currentAssignments = [];
     private InstitutionUsers _currentUser = null!;
+    private bool _isStudent;
+    private bool _isSubmitting;
 
     protected override async Task OnInitializedAsync()
     {
         var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
         _currentUser = await UserManager.GetUserAsync(authenticationState.User)
             ?? throw new InvalidOperationException("Could not identify the signed-in user.");
+        _isStudent = string.Equals(_currentUser.Role, "Student", StringComparison.OrdinalIgnoreCase);
 
         _currentAssignments = await DbContext.Assignments
             .Where(assignment => assignment.InstitutionId == _currentUser.InstitutionId)
@@ -127,6 +132,16 @@
             .ToListAsync();
 
         var assignmentIds = _currentAssignments.Select(assignment => assignment.Id).ToList();
+        var sentNotificationIds = await DbContext.AssignmentNotifications
+            .Where(notification => notification.UserId == _currentUser.Id &&
+                                   assignmentIds.Contains(notification.AssignmentId))
+            .Select(notification => notification.AssignmentId)
+            .ToListAsync();
+        foreach (var assignment in _currentAssignments)
+        {
+            assignment.NotificationSent = sentNotificationIds.Contains(assignment.Id);
+        }
+
         var submissions = await DbContext.AssignmentSubmissions
             .Include(submission => submission.Files)
             .Where(submission => submission.UserId == _currentUser.Id && assignmentIds.Contains(submission.AssignmentId))
@@ -174,6 +189,24 @@
     };
 
     private async Task PreviewSubmission(Assignment assignment)
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            await SaveSubmissionAndNotifyAsync(assignment);
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task SaveSubmissionAndNotifyAsync(Assignment assignment)
     {
         var existingSubmission = assignment.CurrentSubmission;
         if (assignment.SelectedFiles.Count == 0 && existingSubmission?.Files.Count is not > 0)
@@ -223,6 +256,35 @@
         assignment.CurrentSubmission = existingSubmission;
         assignment.IsSubmitted = true;
         assignment.SelectedFiles.Clear();
-        Snackbar.Add("Assignment submitted", Severity.Success);
+
+        if (_isStudent && _currentUser.EmailNotificationsEnabled && !assignment.NotificationSent)
+        {
+            var result = await AssignmentNotifications.SendSubmissionEmailAsync(
+                assignment.Id,
+                _currentUser.Id,
+                assignment.SubmissionDescription);
+            if (result.Sent)
+            {
+                assignment.NotificationSent = true;
+                Snackbar.Add("Assignment submitted and confirmation email sent.", Severity.Success);
+                return;
+            }
+
+            Snackbar.Add($"Assignment submitted, but email was not sent: {result.Message}", Severity.Warning);
+            return;
+        }
+
+        if (assignment.NotificationSent)
+        {
+            Snackbar.Add("Assignment updated. Confirmation email was already sent.", Severity.Success);
+        }
+        else if (!_currentUser.EmailNotificationsEnabled)
+        {
+            Snackbar.Add("Assignment submitted. Email notifications are disabled in your profile.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("Assignment submitted.", Severity.Success);
+        }
     }
 }

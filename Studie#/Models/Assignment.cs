@@ -19,6 +19,9 @@ public class Assignment
     public bool IsSubmitted { get; set; }
 
     [NotMapped]
+    public bool NotificationSent { get; set; }
+
+    [NotMapped]
     public string SubmissionDescription { get; set; } = string.Empty;
 
     [NotMapped]

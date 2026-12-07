@@ -60,6 +60,20 @@ namespace Studie_.Data
                 .WithMany(submission => submission.Files)
                 .HasForeignKey(file => file.AssignmentSubmissionId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<AssignmentNotification>()
+                .HasOne(notification => notification.Assignment)
+                .WithMany()
+                .HasForeignKey(notification => notification.AssignmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssignmentNotification>()
+                .HasOne(notification => notification.User)
+                .WithMany()
+                .HasForeignKey(notification => notification.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<AssignmentNotification>()
+                .HasIndex(notification => new { notification.AssignmentId, notification.UserId })
+                .IsUnique();
         }
 
         public DbSet<Institutions> Institutions { get; set; }
@@ -68,5 +82,6 @@ namespace Studie_.Data
         public DbSet<Assignment> Assignments { get; set; }
         public DbSet<AssignmentSubmission> AssignmentSubmissions { get; set; }
         public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles { get; set; }
+        public DbSet<AssignmentNotification> AssignmentNotifications { get; set; }
     }
 }

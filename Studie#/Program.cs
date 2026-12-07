@@ -40,7 +40,7 @@ builder.Services.AddIdentity<InstitutionUsers, IdentityRole>()
     .AddDefaultTokenProviders();
 
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddScoped<IUserProfileService, IdentityUserProfileService>();
+builder.Services.AddScoped<AssignmentNotificationService>();
 
 var app = builder.Build();
 
