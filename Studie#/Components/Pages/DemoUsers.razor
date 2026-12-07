@@ -21,6 +21,12 @@
             <MudTextField T="string" Label="Name" @bind-Value="_name" Required="true" />
             <MudTextField T="string" Label="Email" @bind-Value="_email" InputType="InputType.Email" Required="true" />
             <MudTextField T="string" Label="Password" @bind-Value="_password" InputType="InputType.Password" Required="true" />
+            <MudSelect T="string" Label="Institution" @bind-Value="_institutionName">
+                @foreach (var institution in DbContext.Institutions)
+                {
+                    <MudSelectItem Value="@institution.Name">@institution.Name</MudSelectItem>
+                }
+            </MudSelect>
             <MudSelect T="string" Label="Account type" @bind-Value="_role">
                 <MudSelectItem Value="@( "Student" )">Student</MudSelectItem>
                 <MudSelectItem Value="@( "Teacher" )">Teacher</MudSelectItem>
@@ -44,6 +50,7 @@
                     <MudPaper Elevation="0" Class="pa-3" Style="background: var(--mud-palette-background-grey); border-radius: 8px;">
                         <MudText Typo="Typo.subtitle2">@user.Name</MudText>
                         <MudText Typo="Typo.body2" Color="Color.Secondary">@user.Email · @user.Role</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Institution: @(user.Institution?.Name ?? "Unknown institution")</MudText>
                         <MudButton OnClick="@( () => RemoveUserAsync(user) )" Color="Color.Error" Variant="Variant.Filled">Remove user</MudButton>
                     </MudPaper>
                 }
@@ -60,6 +67,7 @@
     private string _email = string.Empty;
     private string _password = string.Empty;
     private string _role = "Student";
+    private string _institutionName = string.Empty;
     private string? _message;
     private Severity _messageSeverity = Severity.Info;
     private List<InstitutionUsers> _users = [];
@@ -81,6 +89,7 @@
     {
         _users = await UserManager.Users
             .AsNoTracking()
+            .Include(user => user.Institution)
             .OrderBy(user => user.Name)
             .ToListAsync();
     }
