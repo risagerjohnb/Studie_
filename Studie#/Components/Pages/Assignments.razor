@@ -32,6 +32,7 @@
                         <div>
                             <MudText Typo="Typo.subtitle1"><strong>@assignment.Title</strong></MudText>
                             <MudText Typo="Typo.body2" Color="Color.Secondary">Course: @assignment.Course</MudText>
+                            <MudText Typo="Typo.body2" Class="mt-2">Description: @assignment.Description</MudText>
                         </div>
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                             @if (assignment.IsSubmitted)
